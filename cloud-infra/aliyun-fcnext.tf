@@ -1,6 +1,6 @@
 # # RAM
 # resource "alicloud_ram_policy" "infra_fcnext" {
-#   policy_name     = "InfraFCRolePolicy-${local.infra.id}"
+#   policy_name     = "InfraFCRolePolicy-${provider::mgcl::secret_value("bigbang/infra_id")}"
 #   policy_document = <<EOF
 # {
 #   "Version": "1",
@@ -20,7 +20,7 @@
 #         "alidns:RefreshDomainRecord"
 #       ],
 #       "Resource": [
-#         "acs:alidns:*:${data.alicloud_account.this.id}:domain/${local.infra.base_domain}"
+#         "acs:alidns:*:${data.alicloud_account.this.id}:domain/${provider::mgcl::secret_value("bigbang/base_domain")}"
 #       ]
 #     },
 #     {
@@ -39,7 +39,7 @@
 # }
 
 # resource "alicloud_ram_role" "infra_fcnext" {
-#   name        = "AliyunFCRole-${local.infra.id}"
+#   name        = "AliyunFCRole-${provider::mgcl::secret_value("bigbang/infra_id")}"
 #   document    = <<EOF
 # {
 #   "Statement": [{
@@ -69,7 +69,7 @@
 
 # # FC
 # resource "alicloud_fc_service" "infra_fcnext" {
-#   name        = local.infra.id
+#   name        = provider::mgcl::secret_value("bigbang/infra_id")
 #   description = "Infrastructure functions, managed by Terraform"
 #   role        = alicloud_ram_role.infra_fcnext.arn
 #   log_config {
