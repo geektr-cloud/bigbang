@@ -1,52 +1,41 @@
 # Startup
 
-## 1. Init encrypt drive
+## Init Bootstrap Secrets
 
-![](./.readme/storage.drawio.svg)
+```bash
+install -m 0644 /dev/stdin .mgcl.yaml <<EOF
+db: .secret/mgcl.db
+encryption_key_file: /home/geektr/.ssh/keys/geektr.co/geektr-v2
+backup_to:
+  - path:/mnt/geektr-secret/OpenTofu/bigbang.db
+EOF
 
-```sh
-# install veracrypt
-pushd /tmp
-wget https://launchpad.net/veracrypt/trunk/1.26.20/+download/veracrypt-console-1.26.20-Debian-12-amd64.deb
-# echo "c5c6a3b7032f024203a0096a3bb9d6be509ddb14300813d12c4c9731b000dc18  veracrypt-console-1.26.20-Debian-12-amd64.deb" | shasum -a256 -c
-sudo apt install -y ./veracrypt-console-1.26.20-Debian-12-amd64.deb
-rm ./veracrypt-console-1.26.20-Debian-12-amd64.deb
-popd
+mgcl secret create bigbang
+mgcl secret set bigbang/infra_id infra-gljzd2 --public
+mgcl secret set bigbang/base_domain geektr.co --public
 
-# mkdir .secret mountpoint
-mkdir .secret
+mgcl secret create cloudflare
+mgcl secret set cloudflare/email --public
+mgcl secret set cloudflare/account_id --public
+mgcl secret set cloudflare/api_key
 
-# create container
-veracrypt --create secret.hc --size=10MiB --volume-type=normal --encryption=aes --hash=sha-256 --filesystem=ext4 --pim=1453 --keyfiles="" --random-source /dev/random
+mgcl secret create aliyun
+mgcl secret set aliyun/region --public
+mgcl secret set aliyun/access_key --public
+mgcl secret set aliyun/secret_key
 
-# mount container
-veracrypt --mount secret.hc ./.secret --pim=1453 --keyfiles="" --volume-type=normal --protect-hidden=no
-sudo chown "$USER:$USER" secret
+mgcl secret create authorized_keys
+mgcl secret set authorized_keys/geektr --public
+mgcl secret set authorized_keys/... --public
 
-# unmount container
-veracrypt -d secret.hc
-
-# backup container
-mkdir -p /mnt/geektr-secret/VeraCrypt/github.com/geektr-cloud/bigbang
-cp secret.hc /mnt/geektr-secret/VeraCrypt/github.com/geektr-cloud/bigbang/secret-$(date '+%Y%m%d-%H%M%S').hc
+mgcl secret list
 ```
 
-## 2. Init secret files
+## Ensure MgCl Working
 
-manual create creds file `cloudflare.yaml` and `aliyun.yaml` in `.secert/public`
+```bash
+alias tofu="mgcl run -- tofu"
 
-prepare SSH keys for automated works:
-
-```sh
-cd .secret
-ssh-keygen -t ed25519 -C "Terraform" -f terraform -q -N ""
-
-mkdir public/keys
-cp <your-public-key-file> public/keys/<your-username>.pub
-```
-
-## 3. Apply
-
-```sh
-terraform apply -var "base_domain=geektr.co"
+tofu init
+tofu apply
 ```

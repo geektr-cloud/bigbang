@@ -1,38 +1,65 @@
 terraform {
-  backend "local" { path = "../.secret/states/startup/terraform.tfstate" }
+  cloud {
+    organization = "geektr-cloud-bigbang"
+    workspaces { name = "startup" }
+  }
+
   required_providers {
-    tfproj = {
-      source  = "anitya-tech/tfproj"
-      version = "0.0.2"
+    mgcl = {
+      source  = "registry.terraform.io/geektr-cloud/mgcl"
+      version = "~> 0.2"
     }
   }
 }
 
-resource "random_string" "infra_id" {
-  length  = 6
-  upper   = false
-  special = false
-}
-locals { infra_id = "infra-${random_string.infra_id.result}" }
-
-variable "base_domain" { type = string }
-resource "local_file" "infra" {
-  filename = provider::tfproj::format("{secret.path}/public/infra.yaml")
-  content = yamlencode({
-    id          = local.infra_id,
-    base_domain = var.base_domain,
-  })
+ephemeral "mgcl_secret" "bigbang" {
+  name = "bigbang"
+  lifecycle {
+    postcondition {
+      condition     = length(self.values.infra_id) > 0
+      error_message = "Ensure bigbang/infra_id"
+    }
+    postcondition {
+      condition     = length(self.values.base_domain) > 0
+      error_message = "Ensure bigbang/base_domain"
+    }
+  }
 }
 
-locals {
-  ensure_creds = [
-    provider::tfproj::ensure("{secret.path}/creds/cloudflare.yaml"),
-    # email:
-    # api_key:
-
-    provider::tfproj::ensure("{secret.path}/creds/aliyun.yaml"),
-    # region:
-    # access_key:
-    # secret_key:
-  ]
+ephemeral "mgcl_secret" "cloudflare" {
+  name = "cloudflare"
+  lifecycle {
+    postcondition {
+      condition     = length(self.values.email) > 0
+      error_message = "Ensure cloudflare/email"
+    }
+    postcondition {
+      condition     = length(self.values.account_id) > 0
+      error_message = "Ensure cloudflare/account_id"
+    }
+    postcondition {
+      condition     = length(self.values.api_key) > 0
+      error_message = "Ensure cloudflare/api_key"
+    }
+  }
 }
+
+ephemeral "mgcl_secret" "aliyun" {
+  name = "aliyun"
+  lifecycle {
+    postcondition {
+      condition     = length(self.values.region) > 0
+      error_message = "Ensure aliyun/region"
+    }
+    postcondition {
+      condition     = length(self.values.access_key) > 0
+      error_message = "Ensure aliyun/access_key"
+    }
+    postcondition {
+      condition     = length(self.values.secret_key) > 0
+      error_message = "Ensure aliyun/secret_key"
+    }
+  }
+}
+
+output "bootstrap_successed" { value = true }
