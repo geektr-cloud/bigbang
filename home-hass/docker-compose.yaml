@@ -1,0 +1,78 @@
+name: hass
+
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: "ghcr.io/home-assistant/home-assistant:stable"
+    volumes:
+      - homeassistant-config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
+    stop_grace_period: 60s
+    privileged: true
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    configs:
+      - source: mosquitto-conf
+        target: /mosquitto/config/mosquitto.conf
+    volumes:
+      - ./mosquitto/pwfile:/mosquitto/config/pwfile:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+
+  zigbee2mqtt:
+    container_name: zigbee2mqtt
+    image: koenkk/zigbee2mqtt:latest
+    restart: unless-stopped
+    volumes:
+      - zigbee2mqtt-data:/app/data
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+    configs:
+      - source: zigbee2mqtt-conf
+        target: /app/data/configuration.yaml
+
+configs:
+  mosquitto-conf:
+    content: |
+      listener 1883 0.0.0.0
+      allow_anonymous false
+      password_file /mosquitto/config/pwfile
+
+      listener 1884 0.0.0.0
+      allow_anonymous true
+
+      persistence true
+      persistence_location /mosquitto/data/
+      log_dest file /mosquitto/log/mosquitto.log
+
+  zigbee2mqtt-conf:
+    content: |
+      homeassistant:
+        enabled: true
+      frontend:
+        enabled: true
+      mqtt:
+        base_topic: zigbee2mqtt
+        server: mqtt://mosquitto:1884
+      serial:
+        port: tcp://10.99.99.10:6638
+        adapter: zstack
+
+volumes:
+  homeassistant-config:
+  mosquitto-data:
+  mosquitto-log:
+  zigbee2mqtt-data:
