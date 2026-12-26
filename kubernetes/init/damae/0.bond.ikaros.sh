@@ -42,6 +42,24 @@ MIIMonitorSec=100ms
 LACPTransmitRate=fast
 EOF
 
+install -m 0644 /dev/stdin /etc/systemd/network/20-vlan104-k8s-l2.netdev <<'EOF'
+[NetDev]
+Name=vlan104-k8s-l2
+Kind=vlan
+
+[VLAN]
+Id=104
+EOF
+
+install -m 0644 /dev/stdin /etc/systemd/network/20-vlan999-iot.netdev <<'EOF'
+[NetDev]
+Name=vlan999-iot
+Kind=vlan
+
+[VLAN]
+Id=999
+EOF
+
 install -m 0644 /dev/stdin /etc/systemd/network/25-nic-mlx0.network <<'EOF'
 [Match]
 Name=nic-mlx0
@@ -67,6 +85,26 @@ Address=10.1.2.27/24
 Gateway=10.1.2.1
 DNS=10.1.2.1
 DHCP=no
+VLAN=vlan104-k8s-l2
+VLAN=vlan999-iot
+EOF
+
+install -m 0644 /dev/stdin /etc/systemd/network/30-vlan104-k8s-l2.network <<'EOF'
+[Match]
+Name=vlan104-k8s-l2
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+EOF
+
+install -m 0644 /dev/stdin /etc/systemd/network/30-vlan999-iot.network <<'EOF'
+[Match]
+Name=vlan999-iot
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
 EOF
 
 install -m 0644 /dev/stdin /etc/network/interfaces <<'EOF'
