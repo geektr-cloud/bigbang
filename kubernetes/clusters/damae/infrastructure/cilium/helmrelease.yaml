@@ -26,6 +26,7 @@ spec:
     cni:
       binPath: /opt/cni/bin
       confPath: /etc/cni/net.d
+      exclusive: false
     devices: bond0
     ipam:
       operator:
