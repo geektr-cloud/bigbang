@@ -4,3 +4,4 @@ resources:
   - rbac.yaml
   - crd.yaml
   - daemonset.yaml
+  - nad-vlans.yaml
