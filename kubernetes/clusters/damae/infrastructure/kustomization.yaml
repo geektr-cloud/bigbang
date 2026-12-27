@@ -6,3 +6,4 @@ resources:
   - multus
   - metallb
   - kubevirt
+  - envoy-gateway
