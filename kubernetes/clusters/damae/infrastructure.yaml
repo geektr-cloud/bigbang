@@ -13,3 +13,6 @@ spec:
   dependsOn:
     - name: flux-system
   wait: true
+  # One-time handoff: do not prune Namespace/metallb-system when this
+  # Kustomization is removed in the follow-up co-location commit.
+  deletionPolicy: Orphan
