@@ -1,0 +1,58 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kata-deploy
+  namespace: kube-system
+spec:
+  interval: 30m
+  releaseName: kata-deploy
+  chartRef:
+    kind: OCIRepository
+    name: kata-deploy
+    namespace: flux-system
+  install:
+    timeout: 30m
+    remediation:
+      retries: 0
+  upgrade:
+    timeout: 30m
+    remediation:
+      retries: 0
+  uninstall:
+    timeout: 30m
+  values:
+    deploymentMode: job
+    k8sDistribution: k8s
+    imagePullPolicy: IfNotPresent
+    debug: false
+    devkit: false
+    shims:
+      disableAll: true
+      dragonball:
+        enabled: true
+      qemu-runtime-rs:
+        enabled: true
+    runtimeClasses:
+      enabled: true
+      createDefault: false
+      overheadEnabled: true
+    monitor:
+      enabled: false
+    verification:
+      pod: ""
+    node-feature-discovery:
+      enabled: false
+    nodeFeatureRules:
+      create: false
+    job:
+      parallelism: 1
+      dispatcherNodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      dispatcherTolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
