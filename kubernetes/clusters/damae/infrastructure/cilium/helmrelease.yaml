@@ -23,6 +23,7 @@ spec:
     remediation:
       retries: 0
   values:
+    rollOutCiliumPods: true
     cni:
       binPath: /opt/cni/bin
       confPath: /etc/cni/net.d
