@@ -1,6 +1,7 @@
-install -d -o root -g root -m 0755 /etc/containerd
+install -d -o root -g root -m 0755 /etc/containerd /etc/containerd/conf.d
 install -m 0644 /dev/stdin /etc/containerd/config.toml <<'EOF'
 version = 4
+imports = ["/etc/containerd/conf.d/*.toml"]
 
 [plugins]
   [plugins."io.containerd.cri.v1.images".registry]
