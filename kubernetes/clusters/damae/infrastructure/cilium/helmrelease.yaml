@@ -30,7 +30,7 @@ spec:
       binPath: /opt/cni/bin
       confPath: /etc/cni/net.d
       exclusive: false
-    devices: bond0
+    devices: "bond0,vlan104-k8s-l2"
     ipam:
       operator:
         clusterPoolIPv4PodCIDRList: 10.244.0.0/16
