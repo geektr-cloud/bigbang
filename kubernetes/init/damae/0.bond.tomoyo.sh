@@ -34,6 +34,15 @@ MIIMonitorSec=100ms
 LACPTransmitRate=fast
 EOF
 
+install -m 0644 /dev/stdin /etc/systemd/network/20-vlan101-vm.netdev <<'EOF'
+[NetDev]
+Name=vlan101-vm
+Kind=vlan
+
+[VLAN]
+Id=101
+EOF
+
 install -m 0644 /dev/stdin /etc/systemd/network/20-vlan104-k8s-l2.netdev <<'EOF'
 [NetDev]
 Name=vlan104-k8s-l2
@@ -78,8 +87,18 @@ Address=10.1.2.26/24
 Gateway=10.1.2.1
 DNS=10.1.2.1
 DHCP=no
+VLAN=vlan101-vm
 VLAN=vlan104-k8s-l2
 VLAN=vlan999-iot
+EOF
+
+install -m 0644 /dev/stdin /etc/systemd/network/30-vlan101-vm.network <<'EOF'
+[Match]
+Name=vlan101-vm
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
 EOF
 
 install -m 0644 /dev/stdin /etc/systemd/network/30-vlan104-k8s-l2.network <<'EOF'
