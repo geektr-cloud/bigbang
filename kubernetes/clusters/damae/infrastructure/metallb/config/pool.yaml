@@ -1,0 +1,19 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: vlan104-pool
+  namespace: metallb-system
+spec:
+  addresses:
+    - 10.1.3.64-10.1.3.95
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: vlan104
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - vlan104-pool
+  interfaces:
+    - vlan104-k8s-l2
