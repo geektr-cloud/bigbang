@@ -12,6 +12,5 @@ spec:
     name: flux-system
   dependsOn:
     - name: flux-system
-    - name: infrastructure
   wait: true
   timeout: 10m
