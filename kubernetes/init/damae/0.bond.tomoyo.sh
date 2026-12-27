@@ -108,6 +108,7 @@ Name=vlan104-k8s-l2
 [Network]
 DHCP=no
 LinkLocalAddressing=no
+IPv4ReversePathFilter=no
 
 [Route]
 Destination=10.1.3.0/24
