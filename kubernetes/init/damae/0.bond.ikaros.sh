@@ -115,6 +115,10 @@ Name=vlan104-k8s-l2
 [Network]
 DHCP=no
 LinkLocalAddressing=no
+
+[Route]
+Destination=10.1.3.0/24
+Scope=link
 EOF
 
 install -m 0644 /dev/stdin /etc/systemd/network/30-vlan999-iot.network <<'EOF'
