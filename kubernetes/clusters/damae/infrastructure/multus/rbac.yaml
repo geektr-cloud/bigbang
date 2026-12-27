@@ -11,7 +11,7 @@ metadata:
 rules:
   - apiGroups: ["k8s.cni.cncf.io"]
     resources:
-      - networkattachmentdefinitions
+      - network-attachment-definitions
     verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources:
