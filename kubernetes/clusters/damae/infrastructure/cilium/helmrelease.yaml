@@ -24,6 +24,8 @@ spec:
       retries: 0
   values:
     rollOutCiliumPods: true
+    bpf:
+      vlanBypass: [101, 104, 999]
     cni:
       binPath: /opt/cni/bin
       confPath: /etc/cni/net.d
