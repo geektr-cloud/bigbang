@@ -1,0 +1,32 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-config
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./kubernetes/clusters/damae/infrastructure/kubevirt/config
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: kubevirt-install
+  wait: true
+  timeout: 10m
+  healthCheckExprs:
+    - apiVersion: kubevirt.io/v1
+      kind: KubeVirt
+      inProgress: >-
+        !has(status.observedGeneration) ||
+        status.observedGeneration != metadata.generation ||
+        !has(status.conditions) ||
+        status.conditions.exists(e, e.type == 'Progressing' && e.status == 'True')
+      failed: >-
+        has(status.conditions) &&
+        status.conditions.exists(e, e.type == 'Degraded' && e.status == 'True')
+      current: >-
+        has(status.observedGeneration) &&
+        status.observedGeneration == metadata.generation &&
+        has(status.conditions) &&
+        status.conditions.exists(e, e.type == 'Available' && e.status == 'True')

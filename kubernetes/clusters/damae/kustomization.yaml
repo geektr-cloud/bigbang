@@ -5,6 +5,8 @@ resources:
   - infrastructure.yaml
   - metallb-install.yaml
   - metallb-config.yaml
+  - kubevirt-install.yaml
+  - kubevirt-config.yaml
   - infrastructure/cilium
   - infrastructure/kata
   - infrastructure/multus
