@@ -1,20 +1,17 @@
 install -d -o root -g root -m 0755 /etc/containerd
 install -m 0644 /dev/stdin /etc/containerd/config.toml <<'EOF'
-version = 2
+version = 4
 
 [plugins]
-  [plugins."io.containerd.grpc.v1.cri"]
-    [plugins."io.containerd.grpc.v1.cri".cni]
-      bin_dir = "/opt/cni/bin"
-      conf_dir = "/etc/cni/net.d"
-    [plugins."io.containerd.grpc.v1.cri".registry]
-      config_path = "/etc/containerd/certs.d"
-    [plugins."io.containerd.grpc.v1.cri".containerd]
-      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes]
-        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
-          runtime_type = "io.containerd.runc.v2"
-          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
-            SystemdCgroup = true
+  [plugins."io.containerd.cri.v1.images".registry]
+    config_path = "/etc/containerd/certs.d"
+  [plugins."io.containerd.cri.v1.runtime".cni]
+    bin_dirs = ["/opt/cni/bin"]
+    conf_dir = "/etc/cni/net.d"
+  [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runc]
+    runtime_type = "io.containerd.runc.v2"
+    [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runc.options]
+      SystemdCgroup = true
   [plugins."io.containerd.internal.v1.opt"]
     path = "/var/lib/containerd/opt"
 EOF
@@ -43,10 +40,11 @@ write_hosts_toml "mcr.microsoft.com"             "https://mcr.microsoft.com"    
 write_hosts_toml "nvcr.io"                       "https://nvcr.io"                       "https://nvcr.anitya.net"
 write_hosts_toml "container-registry.oracle.com" "https://container-registry.oracle.com" "https://ocr.anitya.net"
 
-apt update && apt install -y ca-certificates curl gnupg && apt install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" containerd
-
+curl https://anitya.net/conf/apt/docker-debian-13.sources | install -m 0644 /dev/stdin /etc/apt/sources.list.d/docker.sources
 curl https://anitya.net/conf/apt/kubernetes-1.37.sources | install -m 0644 /dev/stdin /etc/apt/sources.list.d/kubernetes.sources
 curl https://anitya.net/conf/apt/helm.sources | install -m 0644 /dev/stdin /etc/apt/sources.list.d/helm.sources
 
-apt update && apt install -y kubelet kubeadm kubectl helm
+apt update && apt install -y ca-certificates curl gnupg
+
+apt install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" containerd.io kubelet kubeadm kubectl helm
 # apt-mark hold kubelet kubeadm kubectl
