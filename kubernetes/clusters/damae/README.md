@@ -24,6 +24,14 @@
 - NFS 导出仅允许节点 `10.1.2.26`、`10.1.2.27`（`nfs.hosts`）。NVMe-oF 不设置 `nvmeof.hostNQN`（chart 只支持单 NQN，两个节点需留空）；TrueNAS preinit 的 nftables 表 `nvmeof_guard` 限制 TCP `4420` 仅允许 `10.1.1.14`、`10.1.2.26`、`10.1.2.27`。
 - `Retain` 会在 PVC 删除后保留 TrueNAS 上的 dataset/ZVOL 与 NFS share，需手动清理。
 
+### TrueNAS `zfs.*` 修复
+
+TrueNAS 25.10 的 `pool.dataset.create` 不接受 driver 传入的 `properties` 字段（报错 `data.VOLUME.properties: Extra inputs are not permitted`），需在 TrueNAS 主机 `index` 上执行以下补丁：
+
+```bash
+curl -fsSL https://gist.geektr.co/geektr/fix-truenas/raw/HEAD/patch-truenas-zfs-properties.py | ssh index 'sudo -n python3 -'
+```
+
 ### 凭据
 
 `kubernetes/init/damae/5.creds.sh` 通过 `systemd-ask-password --echo=masked` 交互输入 API key，并创建 `truenas-csi/truenas-api-credentials`（`api-key`），供 chart 的 `truenas.existingSecret` 使用；真实 key 不得提交到 Git。集群已 bootstrap 时，运行 `5.creds.sh` 后 reconcile Flux Kustomization（或等待下次 reconcile）。API key 仅在 Pod 启动时读取，轮换后需重启：
