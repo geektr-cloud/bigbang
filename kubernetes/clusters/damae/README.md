@@ -1,0 +1,43 @@
+# damae 集群
+
+## TrueNAS CSI
+
+使用 `truenas-csi`（chart `1.4.0`，`https://anitya.net/charts/truenas-csi`）将 PVC 动态供给到 TrueNAS SCALE 的 `primary`（HDD）和 `flash`（NVMe）池。`truenas.url` 固定为 `wss://index.geektr.co`，`defaultPool` 为 `flash`，当前 `insecureSkipTLS: true`；卷路径为 `<pool>/kubernetes/damae/volumes/<pvc-name>`。
+
+### StorageClass
+
+全部为非默认类（默认仍为 `openebs-hostpath`），均使用 `reclaimPolicy: Retain`、`allowVolumeExpansion: true`、`volumeBindingMode: WaitForFirstConsumer`。
+
+| Pool | StorageClass | 协议 | 参数 / 用途 |
+| --- | --- | --- | --- |
+| `primary` | `zfs-tank` | NFS | 通用 RWX，LZ4，`zfs.atime=off`，`mountOptions: hard`，仅允许节点 `10.1.2.26,10.1.2.27` |
+| `primary` | `zfs-oss` | NVMe-oF | 大对象顺序写，`volblocksize=128K`，`logbias=throughput`，thin，`mountOptions: noatime` |
+| `flash` | `zfs-flash` | NFS | 通用 RWX，LZ4，`zfs.atime=off`，`mountOptions: hard`，仅允许节点 `10.1.2.26,10.1.2.27` |
+| `flash` | `zfs-postgres` | NVMe-oF | `volblocksize=16K`，`logbias=latency`，thin，`mountOptions: noatime` |
+| `flash` | `zfs-mysql` | NVMe-oF | `volblocksize=16K`，`logbias=throughput`，thin，`mountOptions: noatime` |
+| `flash` | `zfs-redis` | NVMe-oF | `volblocksize=16K`，`logbias=throughput`，thin，`mountOptions: noatime` |
+| `flash` | `zfs-win` | NVMe-oF | KubeVirt Windows 裸块，`volblocksize=64K`，`logbias=latency`，thin |
+| `flash` | `zfs-linux` | NVMe-oF | KubeVirt Linux 裸块，`volblocksize=16K`，`logbias=latency`，thin |
+
+- 所有 NVMe-oF 卷均为 `sparse=true`（thin provisioning），需监控 pool 余量，pool 写满可能导致卷写入失败。
+- `zfs-win` 的 guest 必须使用 **64K NTFS**（64K 分配单元）格式化；`zfs-win`、`zfs-linux` 的 PVC 必须设置 `volumeMode: Block`。
+- NFS 导出仅允许节点 `10.1.2.26`、`10.1.2.27`（`nfs.hosts`）。NVMe-oF 不设置 `nvmeof.hostNQN`（chart 只支持单 NQN，两个节点需留空）；TrueNAS preinit 的 nftables 表 `nvmeof_guard` 限制 TCP `4420` 仅允许 `10.1.1.14`、`10.1.2.26`、`10.1.2.27`。
+- `Retain` 会在 PVC 删除后保留 TrueNAS 上的 dataset/ZVOL 与 NFS share，需手动清理。
+
+### 凭据
+
+`kubernetes/init/damae/5.creds.sh` 通过 `systemd-ask-password --echo=masked` 交互输入 API key，并创建 `truenas-csi/truenas-api-credentials`（`api-key`），供 chart 的 `truenas.existingSecret` 使用；真实 key 不得提交到 Git。集群已 bootstrap 时，运行 `5.creds.sh` 后 reconcile Flux Kustomization（或等待下次 reconcile）。API key 仅在 Pod 启动时读取，轮换后需重启：
+
+```bash
+kubectl -n truenas-csi rollout restart deployment/truenas-csi-controller
+kubectl -n truenas-csi rollout restart daemonset/truenas-csi-node
+```
+
+### 启用前检查
+
+1. 每个节点安装 `nfs-common`、`open-iscsi`、`nvme-cli`。node DaemonSet 会以 `Directory` 挂载宿主机 `/etc/iscsi`，即使只用 NFS 也必须安装 `open-iscsi`。`kubernetes/init/damae/2.kubernetes.sh` 已为新节点加入这些包，现有节点需手动安装。
+2. TrueNAS 需为 **25.10.0+**；确认 `NFS` 与 `NVMe-oF` 服务已运行并设为自动启动，`primary`、`flash` 池状态正常。API key 需能读取 pool、管理 dataset、NFS share 和 NVMe-oF（Sharing Admin 可用，Readonly Admin 不可用）。
+3. 若已配置证书，可将 `install/helmrelease.yaml` 中的 `truenas.insecureSkipTLS` 改为 `false`，并提供 `truenas.caBundle` 或 `truenas.existingCABundleConfigMap`；CA 内容同样只在 Pod 启动时读取，变更后需重启上述工作负载。
+4. `nfsServer`、iSCSI portal、NVMe-oF portal 未显式设置时由 `truenas.url` 推导；若 NFS 数据地址与 API 地址不同，需显式设置 `truenas.nfsServer`。
+5. 快照功能保持关闭，直到安装外部 snapshot controller 及其 CRD。
+6. 节点 DaemonSet 需要 host 网络访问 TrueNAS API 与存储网络；NFS 卷创建时会在对应 dataset 上设置 `refquota`，NFS 客户端在节点层挂载导出。

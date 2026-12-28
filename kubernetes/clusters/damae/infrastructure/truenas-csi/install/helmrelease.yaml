@@ -1,0 +1,154 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: truenas-csi
+  namespace: truenas-csi
+spec:
+  interval: 30m
+  releaseName: truenas-csi
+  chart:
+    spec:
+      chart: truenas-csi
+      version: "1.4.0"
+      sourceRef:
+        kind: HelmRepository
+        name: truenas-csi
+        namespace: flux-system
+      interval: 1h
+  install:
+    remediation:
+      retries: 0
+  upgrade:
+    remediation:
+      retries: 0
+  values:
+    truenas:
+      url: "wss://index.geektr.co"
+      defaultPool: flash
+      # TrueNAS ships a self-signed localhost certificate by default, which
+      # requires this until truenas.caBundle / existingCABundleConfigMap is set.
+      insecureSkipTLS: true
+      # API key Secret created in init; never committed to Git.
+      existingSecret: truenas-api-credentials
+      existingSecretKey: api-key
+    kubeletDir: /var/lib/kubelet
+    controller:
+      replicas: 1
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+    volumeSnapshotClass:
+      enabled: false
+    storageClasses:
+      # primary pool (HDD)
+      - name: zfs-tank
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        mountOptions:
+          - hard
+        parameters:
+          protocol: nfs
+          pool: primary
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          zfs.atime: "off"
+          nfs.hosts: "10.1.2.26,10.1.2.27"
+      - name: zfs-oss
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        mountOptions:
+          - noatime
+        parameters:
+          protocol: nvmeof
+          pool: primary
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          # ZVOL max is 128K (Kokoro's 1M recordsize is a dataset setting).
+          volblocksize: "128K"
+          sparse: "true"
+          zfs.logbias: "throughput"
+
+      # flash pool (NVMe)
+      - name: zfs-flash
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        mountOptions:
+          - hard
+        parameters:
+          protocol: nfs
+          pool: flash
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          zfs.atime: "off"
+          nfs.hosts: "10.1.2.26,10.1.2.27"
+      - name: zfs-postgres
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        mountOptions:
+          - noatime
+        parameters:
+          protocol: nvmeof
+          pool: flash
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          volblocksize: "16K"
+          sparse: "true"
+          zfs.logbias: "latency"
+      - name: zfs-mysql
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        mountOptions:
+          - noatime
+        parameters:
+          protocol: nvmeof
+          pool: flash
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          volblocksize: "16K"
+          sparse: "true"
+          zfs.logbias: "throughput"
+      - name: zfs-redis
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        mountOptions:
+          - noatime
+        parameters:
+          protocol: nvmeof
+          pool: flash
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          volblocksize: "16K"
+          sparse: "true"
+          zfs.logbias: "throughput"
+      # KubeVirt VM system disks (volumeMode: Block, raw zvol).
+      - name: zfs-win
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        parameters:
+          protocol: nvmeof
+          pool: flash
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          volblocksize: "64K"
+          sparse: "true"
+          zfs.logbias: "latency"
+      - name: zfs-linux
+        reclaimPolicy: Retain
+        allowVolumeExpansion: true
+        volumeBindingMode: WaitForFirstConsumer
+        parameters:
+          protocol: nvmeof
+          pool: flash
+          datasetPath: kubernetes/damae/volumes
+          compression: LZ4
+          volblocksize: "16K"
+          sparse: "true"
+          zfs.logbias: "latency"
