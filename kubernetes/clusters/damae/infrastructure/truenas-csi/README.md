@@ -9,11 +9,11 @@ restricted to the node network `10.1.2.0/24`).
 
 The `HelmRelease` is committed with `suspend: true` and placeholder values.
 
-1. Install `open-iscsi` on every node (the node DaemonSet mounts host
-   `/etc/iscsi` as a `Directory`, and iSCSI volumes also need the host
-   `iscsiadm`). This is required even when only NFS StorageClasses are used.
-   `kubernetes/init/damae/2.kubernetes.sh` installs it for future nodes; the
-   existing damae nodes do not have it yet.
+1. Install the storage base packages on every node: `nfs-common` for NFS,
+   `open-iscsi` for iSCSI (the node DaemonSet mounts host `/etc/iscsi` as a
+   `Directory`, so this is required even when only NFS StorageClasses are used),
+   and `nvme-cli` for NVMe-oF. `kubernetes/init/damae/2.kubernetes.sh` installs
+   them for future nodes; the existing damae nodes do not have them yet.
 2. Confirm the TrueNAS **NFS** service is running and set to start
    automatically. The API key must be allowed to read pools and manage datasets
    and NFS shares (a Sharing Admin service account is suitable; Readonly Admin
