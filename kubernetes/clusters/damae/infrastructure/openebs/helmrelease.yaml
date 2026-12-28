@@ -3,6 +3,8 @@ kind: HelmRelease
 metadata:
   name: openebs
   namespace: openebs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 30m
   releaseName: openebs
