@@ -33,7 +33,7 @@ operator 会创建并续期 `kubernetes.io/tls` Secret `example-tls`，并要求
 
 使用 CDI（`v1.67.0`，`https://anitya.net/gh-proxy` 镜像）为 KubeVirt 提供 DataVolume 镜像导入能力，安装于 `cdi` namespace；与 KubeVirt 一起由 `kubevirt-install`（operator/CRD）和 `kubevirt-config`（KubeVirt/CDI CR）管理。
 
-- `scratchSpaceStorageClass` 使用基于本地 openebs hostpath 的专用类 `openebs-hostpath-cdi-scratch`（`reclaimPolicy: Delete`，与默认 `openebs-hostpath` 共用 `/var/openebs/local`），导入结束后自动回收 scratch PV；DataVolume 未显式指定存储类时使用默认 `openebs-hostpath`。
+- `scratchSpaceStorageClass` 使用基于本地 openebs hostpath 的专用类 `openebs-hostpath-cdi-scratch`（`reclaimPolicy: Delete`，与默认 `openebs-hostpath` 共用 `/var/openebs/local`），导入结束后自动回收 scratch PV；DataVolume 未显式指定存储类时使用默认 `openebs-hostpath`。`kubevirt-config` 通过 `dependsOn` 等待 `openebs` Flux Kustomization Ready 后再应用 CDI/StorageProfile/StorageClass。
 - CDI 未内置识别 `openebs.io/local` provisioner，因此配置了 `StorageProfile/openebs-hostpath` 的 `claimPropertySets`（`ReadWriteOnce` + `Filesystem`），否则未显式写 `accessModes` 的 DataVolume 无法创建 PVC；`Recognized=False/UnrecognizedProvisioner` 状态会保留，`status.claimPropertySets` 有值即生效。
 - 不启用 `HonorWaitForFirstConsumer` feature gate（上游默认开启）：`openebs-hostpath`、`zfs-*` 均为 `WaitForFirstConsumer`，启用后 DataVolume 会停在 `PendingPopulation`。
 - CDI 控制面组件允许调度到 control-plane；导入、克隆等 workload Pod 不添加 control-plane 容忍，避免在 control-plane 节点创建 node-local hostpath PV 后，VM 因节点亲和性无法在 worker 上使用该卷。

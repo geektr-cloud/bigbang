@@ -12,6 +12,7 @@ spec:
     name: flux-system
   dependsOn:
     - name: kubevirt-install
+    - name: openebs
   wait: true
   timeout: 10m
   healthCheckExprs:
