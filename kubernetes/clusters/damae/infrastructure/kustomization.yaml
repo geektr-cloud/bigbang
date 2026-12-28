@@ -8,3 +8,4 @@ resources:
   - kubevirt
   - envoy-gateway
   - openebs
+  - truenas-csi
