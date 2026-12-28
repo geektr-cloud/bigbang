@@ -18,7 +18,11 @@ spec:
         app.kubernetes.io/name: immich-machine-learning
     spec:
       nodeSelector:
-        kubernetes.io/hostname: tomoyo
+        kubernetes.io/hostname: ikaros
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
       containers:
         - name: immich-machine-learning
           image: ghcr.io/immich-app/immich-machine-learning:release-cuda
