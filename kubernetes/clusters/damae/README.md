@@ -88,3 +88,7 @@ kubectl -n truenas-csi rollout restart daemonset/truenas-csi-node
 4. `nfsServer`、iSCSI portal 未显式设置时由 `truenas.url` 推导；若 NFS 数据地址与 API 地址不同，需显式设置 `truenas.nfsServer`。`nvmeofPortal` 已固定为 `10.1.1.15:4420`，因为 TrueNAS 要求 NVMe-oF port 地址为 IP 字面量，不能使用域名。
 5. 快照功能保持关闭，直到安装外部 snapshot controller 及其 CRD。
 6. 节点 DaemonSet 需要 host 网络访问 TrueNAS API 与存储网络；NFS 卷创建时会在对应 dataset 上设置 `refquota`，NFS 客户端在节点层挂载导出。
+
+## Metrics Server
+
+使用 `metrics-server`（chart `3.14.0`，`https://anitya.net/charts/metrics-server`）部署到 `kube-system`，提供 `metrics.k8s.io` API，供 `kubectl top` 与 HPA 使用。kubeadm 节点的 kubelet serving 证书为自签，因此启用 `--kubelet-insecure-tls`；Deployment 允许但不强制调度到 control-plane（单副本）。部署后可用 `kubectl get apiservice v1beta1.metrics.k8s.io` 和 `kubectl top nodes` 验证。

@@ -10,3 +10,4 @@ resources:
   - envoy-gateway
   - openebs
   - truenas-csi
+  - metrics-server
