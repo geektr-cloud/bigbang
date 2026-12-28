@@ -11,3 +11,4 @@ resources:
   - openebs
   - truenas-csi
   - metrics-server
+  - hami

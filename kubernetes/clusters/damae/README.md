@@ -92,3 +92,27 @@ kubectl -n truenas-csi rollout restart daemonset/truenas-csi-node
 ## Metrics Server
 
 使用 `metrics-server`（chart `3.14.0`，`https://anitya.net/charts/metrics-server`）部署到 `kube-system`，提供 `metrics.k8s.io` API，供 `kubectl top` 与 HPA 使用。kubeadm 节点的 kubelet serving 证书为自签，因此启用 `--kubelet-insecure-tls`；Deployment 允许但不强制调度到 control-plane（单副本）。部署后可用 `kubectl get apiservice v1beta1.metrics.k8s.io` 和 `kubectl top nodes` 验证。
+
+## HAMi
+
+使用 `hami`（chart `2.11.1`，`https://anitya.net/charts/hami`）部署到 `kube-system`，通过 HAMi-core 提供 NVIDIA GPU 显存/算力切分（RTX 2060 / 3060 不支持 MIG，无需 vGPU 授权）。节点预置见 `kubernetes/init/damae/6.nvidia.sh`：NVIDIA 620 open headless 驱动 + `nvidia-container-toolkit`，containerd 默认 runtime 设为 `nvidia`，因此未设置 `devices.nvidia.runtimeClassName`。
+
+`devicePlugin` 只调度到带 `gpu=on` 标签的节点，两台 GPU 节点需标记：
+
+```bash
+kubectl label node ikaros gpu=on
+kubectl label node tomoyo gpu=on
+```
+
+- `devicePlugin` 与 `scheduler` 均容忍 control-plane taint；`ikaros` 的 RTX 3060 也会注册为可调度 GPU。
+- `devicePlugin.nvidiaDriverRoot: /` 使用宿主机驱动；`devicePlugin.service.type: ClusterIP` 仅集群内暴露 vGPU monitor metrics。
+- `scheduler.overwriteEnv: "true"` 为未申请 `nvidia.com/gpu` 的容器注入 `NVIDIA_VISIBLE_DEVICES=none`，避免默认 nvidia runtime 下 CUDA 镜像绕过 HAMi；`kube-system` namespace 跳过 webhook。webhook `failurePolicy` 保持默认 `Ignore`：HAMi 不可用时不会阻塞其他 namespace 的 Pod 创建/更新，但此时无法注入 `NVIDIA_VISIBLE_DEVICES=none`；若需要严格隔离可改为 `Fail`。
+- 共享申请在 `limits` 中同时写 `nvidia.com/gpu`、`nvidia.com/gpumem`（MiB）和 `nvidia.com/gpucores`（百分比）；只请求 `nvidia.com/gpu` 时默认独占整卡。
+
+验证：
+
+```bash
+kubectl -n kube-system get pods -l app.kubernetes.io/instance=hami
+kubectl -n kube-system rollout status deployment/hami-scheduler
+kubectl -n kube-system rollout status daemonset/hami-device-plugin
+```
