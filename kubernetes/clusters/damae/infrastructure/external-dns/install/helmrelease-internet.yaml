@@ -1,0 +1,43 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns-internet
+  namespace: external-dns
+spec:
+  interval: 30m
+  releaseName: external-dns-internet
+  chart:
+    spec:
+      chart: external-dns
+      version: "1.24.0"
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+        namespace: flux-system
+      interval: 1h
+  install:
+    remediation:
+      retries: 0
+  upgrade:
+    remediation:
+      retries: 0
+  values:
+    fullnameOverride: external-dns-internet
+    policy: sync
+    registry: txt
+    txtOwnerId: external-dns-internet
+    domainFilters:
+      - geektr.co
+      - geektr.cloud
+    annotationPrefix: external-dns.alpha.kubernetes.io/
+    annotationFilter: external-dns.alpha.kubernetes.io/visibility=internet
+    provider:
+      name: cloudflare
+    extraArgs:
+      - --cloudflare-proxied=false
+    env:
+      - name: CF_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: external-dns-cloudflare
+            key: api-token

@@ -12,3 +12,4 @@ resources:
   - truenas-csi
   - metrics-server
   - hami
+  - external-dns

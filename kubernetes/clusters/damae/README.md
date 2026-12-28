@@ -116,3 +116,28 @@ kubectl -n kube-system get pods -l app.kubernetes.io/instance=hami
 kubectl -n kube-system rollout status deployment/hami-scheduler
 kubectl -n kube-system rollout status daemonset/hami-device-plugin
 ```
+
+## ExternalDNS
+
+使用 `external-dns`（chart `1.24.0`，`https://anitya.net/charts/external-dns`）在 `external-dns` namespace 部署两套实例，分别通过资源注解中的 `external-dns.alpha.kubernetes.io/visibility` 选择记录：
+
+- `external-dns-internet`：Cloudflare provider，匹配 `visibility=internet`，`cloudflare-proxied=false`（仅 DNS，不经过 Cloudflare 代理）。
+- `external-dns-intranet`：MikroTik provider（webhook sidecar `mirceanton/external-dns-provider-mikrotik:v1.6.3`），匹配 `visibility=intranet`。
+
+两套实例均限制 `domainFilters` 为 `geektr.co`、`geektr.cloud`，显式设置 `annotationPrefix: external-dns.alpha.kubernetes.io/` 以沿用旧注解前缀，使用 `policy: sync`、`registry: txt` 和各自的 `txtOwnerId`，默认监听 `Service`/`Ingress` 源；本部署约定资源显式添加 `external-dns.alpha.kubernetes.io/hostname` 和对应的 `visibility` 注解，例如：
+
+```yaml
+metadata:
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: app.geektr.co
+    external-dns.alpha.kubernetes.io/visibility: internet
+```
+
+### 凭据
+
+`kubernetes/init/damae/5.creds.sh` 交互输入凭据并创建以下 Secret：
+
+- `external-dns/external-dns-cloudflare`：key `api-token`（`CF_API_TOKEN`，需要 Zone Read 与 DNS Edit 权限）。
+- `external-dns/external-dns-mikrotik`：keys `base-url`、`username`、`password`、`skip-tls-verify`（RouterOS API/HTTPS；按 RouterOS 证书情况填写 `true`/`false`，`true` 会关闭证书校验，生产环境优先使用有效证书）。RouterOS 用户需要 `api`、`rest-api`、`read`、`write` 权限。
+
+真实凭据不得提交到 Git；创建 Secret 后，Pod 启动时会读取，轮换后执行 `kubectl -n external-dns rollout restart deployment/external-dns-internet deployment/external-dns-intranet`。
