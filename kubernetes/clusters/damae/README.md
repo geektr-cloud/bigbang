@@ -38,6 +38,6 @@ kubectl -n truenas-csi rollout restart daemonset/truenas-csi-node
 1. 每个节点安装 `nfs-common`、`open-iscsi`、`nvme-cli`。node DaemonSet 会以 `Directory` 挂载宿主机 `/etc/iscsi`，即使只用 NFS 也必须安装 `open-iscsi`。`kubernetes/init/damae/2.kubernetes.sh` 已为新节点加入这些包，现有节点需手动安装。
 2. TrueNAS 需为 **25.10.0+**；确认 `NFS` 与 `NVMe-oF` 服务已运行并设为自动启动，`primary`、`flash` 池状态正常。API key 需能读取 pool、管理 dataset、NFS share 和 NVMe-oF（Sharing Admin 可用，Readonly Admin 不可用）。
 3. 若已配置证书，可将 `install/helmrelease.yaml` 中的 `truenas.insecureSkipTLS` 改为 `false`，并提供 `truenas.caBundle` 或 `truenas.existingCABundleConfigMap`；CA 内容同样只在 Pod 启动时读取，变更后需重启上述工作负载。
-4. `nfsServer`、iSCSI portal、NVMe-oF portal 未显式设置时由 `truenas.url` 推导；若 NFS 数据地址与 API 地址不同，需显式设置 `truenas.nfsServer`。
+4. `nfsServer`、iSCSI portal 未显式设置时由 `truenas.url` 推导；若 NFS 数据地址与 API 地址不同，需显式设置 `truenas.nfsServer`。`nvmeofPortal` 已固定为 `10.1.1.15:4420`，因为 TrueNAS 要求 NVMe-oF port 地址为 IP 字面量，不能使用域名。
 5. 快照功能保持关闭，直到安装外部 snapshot controller 及其 CRD。
 6. 节点 DaemonSet 需要 host 网络访问 TrueNAS API 与存储网络；NFS 卷创建时会在对应 dataset 上设置 `refquota`，NFS 客户端在节点层挂载导出。

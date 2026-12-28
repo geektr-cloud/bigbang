@@ -25,6 +25,8 @@ spec:
     truenas:
       url: "wss://index.geektr.co"
       defaultPool: flash
+      # TrueNAS requires the NVMe-oF port address to be an IPv4/IPv6 literal.
+      nvmeofPortal: "10.1.1.15:4420"
       # TrueNAS ships a self-signed localhost certificate by default, which
       # requires this until truenas.caBundle / existingCABundleConfigMap is set.
       insecureSkipTLS: true
