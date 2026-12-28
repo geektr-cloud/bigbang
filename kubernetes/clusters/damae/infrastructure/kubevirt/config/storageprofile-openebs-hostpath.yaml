@@ -1,0 +1,13 @@
+# CDI does not recognize the openebs.io/local provisioner, so its generated
+# StorageProfile has no claimPropertySets and DataVolumes that omit accessModes
+# fail with "no accessMode specified in StorageProfile openebs-hostpath".
+# LocalPV hostpath only provides Filesystem volumes with ReadWriteOnce access.
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: StorageProfile
+metadata:
+  name: openebs-hostpath
+spec:
+  claimPropertySets:
+    - accessModes:
+        - ReadWriteOnce
+      volumeMode: Filesystem
