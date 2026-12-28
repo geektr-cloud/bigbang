@@ -1,0 +1,7 @@
+apiVersion: acme.geektr.cloud/v1alpha1
+kind: ClusterACMEHubConsumer
+metadata:
+  name: default-consumer
+spec:
+  secretRef:
+    name: acme-hub-default-dsn

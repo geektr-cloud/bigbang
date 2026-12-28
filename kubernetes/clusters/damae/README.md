@@ -1,5 +1,34 @@
 # damae 集群
 
+## ACME Hub
+
+使用 `acmehub-syncer`（chart `0.2.0`，`https://anitya.net/charts/acmehub`）从 `https://acme.geektr.cloud` 同步 TLS 证书到集群 Secret，安装于 `acmehub-system`，并创建集群级消费者 `ClusterACMEHubConsumer/default-consumer`。`acmeHubAllowedEndpoints` 限制为 `https://acme.geektr.cloud`，不配置代理。
+
+### 凭据
+
+`kubernetes/init/damae/5.creds.sh` 交互输入 DSN（格式 `acmehub://<consumer-id>:<token>@acme.geektr.cloud`，token 需按 SDK 规则做 percent-encoding），创建 `acmehub-system/acme-hub-default-dsn`（key 为 `dsn`）。真实 DSN/token 不得提交到 Git；集群已 bootstrap 时运行 `5.creds.sh` 即可更新 Secret。
+
+### 申请证书
+
+在目标 namespace 创建 `ACMEHubCertificate`，引用 `ClusterACMEHubConsumer/default-consumer`：
+
+```yaml
+apiVersion: acme.geektr.cloud/v1alpha1
+kind: ACMEHubCertificate
+metadata:
+  name: example
+  namespace: default
+spec:
+  consumerRef:
+    kind: ClusterACMEHubConsumer
+    name: default-consumer
+  secretName: example-tls
+  domains:
+    - example.geektr.co
+```
+
+operator 会创建并续期 `kubernetes.io/tls` Secret `example-tls`，并要求 Secret 带 `acme.geektr.cloud/managed: "true"` 或由该 `ACMEHubCertificate` 控制，否则不会覆盖已有 Secret。
+
 ## TrueNAS CSI
 
 使用 `truenas-csi`（chart `1.4.0`，`https://anitya.net/charts/truenas-csi`）将 PVC 动态供给到 TrueNAS SCALE 的 `primary`（HDD）和 `flash`（NVMe）池。`truenas.url` 固定为 `wss://index.geektr.co`，`defaultPool` 为 `flash`，当前 `insecureSkipTLS: true`；卷路径为 `<pool>/kubernetes/damae/volumes/<pvc-name>`。
