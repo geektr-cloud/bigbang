@@ -5,6 +5,10 @@ metadata:
   namespace: immich-ml
   labels:
     app.kubernetes.io/name: immich-machine-learning
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: ml.photos.geektr.co
+    external-dns.alpha.kubernetes.io/visibility: intranet
+    external-dns.alpha.kubernetes.io/target: "10.1.3.64"
 spec:
   selector:
     app.kubernetes.io/name: immich-machine-learning
