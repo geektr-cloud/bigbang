@@ -30,3 +30,14 @@ spec:
         status.observedGeneration == metadata.generation &&
         has(status.conditions) &&
         status.conditions.exists(e, e.type == 'Available' && e.status == 'True')
+    - apiVersion: cdi.kubevirt.io/v1beta1
+      kind: CDI
+      inProgress: >-
+        !has(status.phase) ||
+        status.phase == 'Deploying'
+      failed: >-
+        has(status.phase) &&
+        status.phase == 'Error'
+      current: >-
+        has(status.phase) &&
+        status.phase == 'Deployed'

@@ -1,0 +1,28 @@
+# CDI CR kept in sync with upstream v1.67.0 cdi-cr.yaml, with three changes:
+# - scratchSpaceStorageClass points at the local openebs-hostpath class.
+# - infra tolerates the control-plane taint, matching the KubeVirt CR. Do not
+#   add workload tolerations: openebs-hostpath PVs are node-local, and importer
+#   pods landing on the control-plane node would bind DataVolumes there while
+#   VMIs run on schedulable worker nodes.
+# - featureGates.HonorWaitForFirstConsumer is intentionally omitted (upstream
+#   enables it by default). On WaitForFirstConsumer classes such as
+#   openebs-hostpath and zfs-*, it leaves DataVolumes stuck in
+#   PendingPopulation, so keep it disabled.
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: CDI
+metadata:
+  name: cdi
+spec:
+  config:
+    scratchSpaceStorageClass: openebs-hostpath
+  imagePullPolicy: IfNotPresent
+  infra:
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+  workload:
+    nodeSelector:
+      kubernetes.io/os: linux

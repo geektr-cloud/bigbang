@@ -1,12 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# Keep the CR separate from the operator Kustomization so Flux only applies it
-# after the CRD is established and the operator Deployment is ready.
+# Keep the CRs separate from the operator Kustomization so Flux only applies
+# them after the CRDs are established and the operator Deployments are ready.
 #
 # Per-VM/VMI tolerations are still required for virt-launcher pods to run on
 # tainted control-plane nodes; nodePlacement tolerations do not propagate to VMIs.
 resources:
   - https://anitya.net/gh-proxy/https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-cr.yaml
+  - cdi-cr.yaml
 patches:
   - target:
       group: kubevirt.io
