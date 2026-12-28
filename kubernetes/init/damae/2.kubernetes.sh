@@ -47,5 +47,5 @@ curl https://anitya.net/conf/apt/helm.sources | install -m 0644 /dev/stdin /etc/
 
 apt update && apt install -y ca-certificates curl gnupg
 
-apt install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" containerd.io kubelet kubeadm kubectl helm
+apt install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" containerd.io kubelet kubeadm kubectl helm open-iscsi
 # apt-mark hold kubelet kubeadm kubectl
