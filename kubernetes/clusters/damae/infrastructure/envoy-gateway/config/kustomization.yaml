@@ -5,3 +5,4 @@ resources:
   - gatewayclass.yaml
   - envoyproxy.yaml
   - gateway.yaml
+  - certificate.yaml

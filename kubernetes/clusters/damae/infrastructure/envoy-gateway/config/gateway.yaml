@@ -17,8 +17,8 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
-    # TLS Secret web-gateway-tls in gateway-system is created manually until
-    # cert-manager or another certificate controller is installed.
+    # TLS Secret web-gateway-tls is managed by ACMEHubCertificate/web-gateway.
+    # Its SANs must cover every hostname routed through this listener.
     - name: https
       protocol: HTTPS
       port: 443

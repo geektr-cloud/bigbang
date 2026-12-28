@@ -12,5 +12,6 @@ spec:
     name: flux-system
   dependsOn:
     - name: envoy-gateway-install
+    - name: acmehub-config
   wait: true
   timeout: 5m

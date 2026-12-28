@@ -1,0 +1,12 @@
+apiVersion: acme.geektr.cloud/v1alpha1
+kind: ACMEHubCertificate
+metadata:
+  name: web-gateway
+  namespace: gateway-system
+spec:
+  consumerRef:
+    kind: ClusterACMEHubConsumer
+    name: default-consumer
+  secretName: web-gateway-tls
+  domains:
+    - ml.photos.geektr.co
